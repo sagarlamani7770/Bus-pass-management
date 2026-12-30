@@ -12,7 +12,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import { useApplications } from '../hooks/useApplications';
-import { formatDate, getTodayISO, maskAadhaar } from '../lib/utils';
+import { formatDate, formatSerialNumber, getTodayISO, maskAadhaar } from '../lib/utils';
 import { StatusBadge } from '../components/StatusBadge';
 import { ApplicationDetailModal } from '../components/ApplicationDetailModal';
 import type { Application } from '../types/database';
@@ -278,7 +278,8 @@ export function DashboardPage() {
             <table className="w-full text-left text-sm">
               <thead className="bg-slate-50 border-b border-slate-200 text-xs text-slate-500 uppercase">
                 <tr>
-                  <th className="py-3 px-5 font-semibold">Application ID</th>
+                  <th className="py-3 px-4 font-semibold">S.No</th>
+                  <th className="py-3 px-4 font-semibold">Application ID</th>
                   <th className="py-3 px-4 font-semibold">Student Name</th>
                   <th className="py-3 px-4 font-semibold">Aadhaar</th>
                   <th className="py-3 px-4 font-semibold">Mobile</th>
@@ -287,13 +288,18 @@ export function DashboardPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {recentApplications.map((app) => (
+                {recentApplications.map((app, index) => (
                   <tr
                     key={app.id}
                     onClick={() => setSelectedApp(app)}
                     className="hover:bg-slate-50 cursor-pointer transition-colors"
                   >
-                    <td className="py-3.5 px-5 font-mono text-xs font-semibold text-navy-900">
+                    <td className="py-3.5 px-4 font-mono text-xs font-semibold text-slate-600">
+                      {app.serial_number != null
+                        ? formatSerialNumber(app.serial_number)
+                        : formatSerialNumber(recentApplications.length - index)}
+                    </td>
+                    <td className="py-3.5 px-4 font-mono text-xs font-semibold text-navy-900">
                       {app.application_number}
                     </td>
                     <td className="py-3.5 px-4">

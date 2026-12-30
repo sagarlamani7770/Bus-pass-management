@@ -6,11 +6,14 @@ import {
   ShieldCheck,
   RefreshCw,
   Loader2,
+  Printer,
 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../context/ToastContext';
-import { generateApplicationNumber, getTodayISO } from '../lib/utils';
+import { formatSerialNumber, generateApplicationNumber, getTodayISO } from '../lib/utils';
+import { printApplicationReceipt } from '../lib/printApplication';
+import type { Application } from '../types/database';
 
 interface FormErrors {
   studentName?: string;
@@ -22,7 +25,7 @@ interface FormErrors {
 }
 
 export function NewApplicationPage() {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const { showToast } = useToast();
 
   const [applicationNumber, setApplicationNumber] = useState(generateApplicationNumber);
@@ -32,12 +35,13 @@ export function NewApplicationPage() {
   const [collegeName, setCollegeName] = useState('');
   const [busRoute, setBusRoute] = useState('');
   const [applicationDate, setApplicationDate] = useState(getTodayISO);
+  const [receivedBy, setReceivedBy] = useState(profile?.full_name ?? '');
   const [remarks, setRemarks] = useState('');
 
   const [errors, setErrors] = useState<FormErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [lastCreatedId, setLastCreatedId] = useState<string | null>(null);
+  const [lastCreatedApp, setLastCreatedApp] = useState<Application | null>(null);
 
   const validate = (): boolean => {
     const next: FormErrors = {};
@@ -74,6 +78,7 @@ export function NewApplicationPage() {
     setCollegeName('');
     setBusRoute('');
     setApplicationDate(getTodayISO());
+    setReceivedBy(profile?.full_name ?? '');
     setRemarks('');
     setErrors({});
     setApplicationNumber(generateApplicationNumber());
@@ -85,7 +90,7 @@ export function NewApplicationPage() {
     if (!validate()) return;
 
     setSubmitting(true);
-    setLastCreatedId(null);
+    setLastCreatedApp(null);
 
     try {
       const activeUserId =
@@ -112,11 +117,12 @@ export function NewApplicationPage() {
           college_name: collegeName.trim(),
           bus_route: busRoute.trim(),
           application_date: applicationDate,
+          received_by: receivedBy.trim() || null,
           remarks: remarks.trim() || null,
           status: 'PENDING',
           created_by: activeUserId,
         })
-        .select('application_number')
+        .select('*')
         .single();
 
       if (error) {
@@ -129,9 +135,9 @@ export function NewApplicationPage() {
         return;
       }
 
-      const createdNumber = data.application_number as string;
-      setLastCreatedId(createdNumber);
-      showToast(`Application ${createdNumber} registered successfully!`, 'success');
+      const createdApp = data as Application;
+      setLastCreatedApp(createdApp);
+      showToast(`Application ${createdApp.application_number} registered successfully!`, 'success');
       clearForm();
     } catch (err) {
       const msg =
@@ -166,15 +172,34 @@ export function NewApplicationPage() {
         </div>
       )}
 
-      {lastCreatedId && (
-        <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-4 flex items-center gap-3 text-emerald-900">
-          <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-          <div className="text-sm">
-            <span className="font-semibold">Application Submitted!</span> Assigned Application ID:{' '}
-            <span className="font-mono font-bold bg-emerald-100 px-2 py-0.5 rounded">
-              {lastCreatedId}
-            </span>
+      {lastCreatedApp && (
+        <div className="rounded-xl bg-emerald-50 border border-emerald-200 p-4 flex flex-wrap items-center justify-between gap-3 text-emerald-900">
+          <div className="flex items-center gap-3">
+            <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+            <div className="text-sm">
+              <span className="font-semibold">Application Submitted!</span>{' '}
+              {lastCreatedApp.serial_number != null && (
+                <>
+                  Serial No:{' '}
+                  <span className="font-mono font-bold bg-emerald-100 px-2 py-0.5 rounded mr-1.5">
+                    {formatSerialNumber(lastCreatedApp.serial_number)}
+                  </span>
+                </>
+              )}
+              Application ID:{' '}
+              <span className="font-mono font-bold bg-emerald-100 px-2 py-0.5 rounded">
+                {lastCreatedApp.application_number}
+              </span>
+            </div>
           </div>
+          <button
+            type="button"
+            onClick={() => printApplicationReceipt(lastCreatedApp)}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-700 text-white text-xs font-semibold hover:bg-emerald-800 transition-colors"
+          >
+            <Printer className="w-3.5 h-3.5" />
+            Print Receipt
+          </button>
         </div>
       )}
 
@@ -314,7 +339,22 @@ export function NewApplicationPage() {
               )}
             </div>
 
-            {/* 7. Additional Remarks */}
+            {/* 7. Received By */}
+            <div className="sm:col-span-2">
+              <label htmlFor="receivedBy" className="block text-sm font-medium text-slate-700 mb-1">
+                Received By (Name)
+              </label>
+              <input
+                id="receivedBy"
+                type="text"
+                value={receivedBy}
+                onChange={(e) => setReceivedBy(e.target.value)}
+                placeholder="Name of staff / person receiving the application"
+                className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-navy-800 focus:border-transparent"
+              />
+            </div>
+
+            {/* 8. Additional Remarks */}
             <div className="sm:col-span-2">
               <label htmlFor="remarks" className="block text-sm font-medium text-slate-700 mb-1">
                 Additional Remarks

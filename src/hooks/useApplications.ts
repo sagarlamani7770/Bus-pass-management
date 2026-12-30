@@ -54,8 +54,12 @@ export function useApplications() {
   }, [fetchApplications]);
 
   const updateApplicationStatus = useCallback(
-    async (id: string, newStatus: ApplicationStatus) => {
-      const payload: Partial<Application> = { status: newStatus };
+    async (
+      id: string,
+      newStatus: ApplicationStatus,
+      extra?: { delivered_to?: string | null; received_by?: string | null }
+    ) => {
+      const payload: Partial<Application> = { status: newStatus, ...extra };
       if (newStatus === 'DELIVERED') {
         payload.delivered_at = new Date().toISOString();
       }

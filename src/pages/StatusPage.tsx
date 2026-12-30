@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Eye, Loader2 } from 'lucide-react';
 import { useApplications } from '../hooks/useApplications';
 import { useToast } from '../context/ToastContext';
-import { formatDate, maskAadhaar } from '../lib/utils';
+import { formatDate, formatSerialNumber, maskAadhaar } from '../lib/utils';
 import {
   APPLICATION_STATUSES,
   type Application,
@@ -118,7 +118,8 @@ export function StatusPage() {
             <table className="w-full text-left text-sm">
               <thead className="bg-slate-50 border-b border-slate-200 text-xs text-slate-500 uppercase">
                 <tr>
-                  <th className="py-3.5 px-5 font-semibold">Application ID</th>
+                  <th className="py-3.5 px-4 font-semibold">S.No</th>
+                  <th className="py-3.5 px-4 font-semibold">Application ID</th>
                   <th className="py-3.5 px-4 font-semibold">Student</th>
                   <th className="py-3.5 px-4 font-semibold">Aadhaar</th>
                   <th className="py-3.5 px-4 font-semibold">Bus Route</th>
@@ -128,9 +129,14 @@ export function StatusPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {visibleApplications.map((app) => (
+                {visibleApplications.map((app, index) => (
                   <tr key={app.id} className="hover:bg-slate-50/70 transition-colors">
-                    <td className="py-3.5 px-5 font-mono text-xs font-semibold text-navy-900">
+                    <td className="py-3.5 px-4 font-mono text-xs font-semibold text-slate-600">
+                      {app.serial_number != null
+                        ? formatSerialNumber(app.serial_number)
+                        : formatSerialNumber(visibleApplications.length - index)}
+                    </td>
+                    <td className="py-3.5 px-4 font-mono text-xs font-semibold text-navy-900">
                       {app.application_number}
                     </td>
                     <td className="py-3.5 px-4">

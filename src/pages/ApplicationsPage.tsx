@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Eye, Loader2, Plus, RefreshCw } from 'lucide-react';
+import { Eye, Loader2, Plus, Printer, RefreshCw } from 'lucide-react';
 import { useApplications } from '../hooks/useApplications';
 import { useToast } from '../context/ToastContext';
-import { formatDate } from '../lib/utils';
+import { formatDate, formatSerialNumber } from '../lib/utils';
+import { printApplicationReceipt } from '../lib/printApplication';
 import { APPLICATION_STATUSES, type Application, type ApplicationStatus } from '../types/database';
 import { StatusBadge } from '../components/StatusBadge';
 import { ApplicationDetailModal } from '../components/ApplicationDetailModal';
@@ -82,7 +83,8 @@ export function ApplicationsPage() {
             <table className="w-full text-left text-sm">
               <thead className="bg-slate-50 border-b border-slate-200 text-xs text-slate-500 uppercase">
                 <tr>
-                  <th className="py-3.5 px-5 font-semibold">Application ID</th>
+                  <th className="py-3.5 px-4 font-semibold">S.No</th>
+                  <th className="py-3.5 px-4 font-semibold">Application ID</th>
                   <th className="py-3.5 px-4 font-semibold">Student Name</th>
                   <th className="py-3.5 px-4 font-semibold">Mobile Number</th>
                   <th className="py-3.5 px-4 font-semibold">College</th>
@@ -92,9 +94,14 @@ export function ApplicationsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {applications.map((app) => (
+                {applications.map((app, index) => (
                   <tr key={app.id} className="hover:bg-slate-50/70 transition-colors">
-                    <td className="py-3.5 px-5 font-mono text-xs font-semibold text-navy-900">
+                    <td className="py-3.5 px-4 font-mono text-xs font-semibold text-slate-600">
+                      {app.serial_number != null
+                        ? formatSerialNumber(app.serial_number)
+                        : formatSerialNumber(applications.length - index)}
+                    </td>
+                    <td className="py-3.5 px-4 font-mono text-xs font-semibold text-navy-900">
                       {app.application_number}
                     </td>
                     <td className="py-3.5 px-4 font-medium text-slate-900">{app.student_name}</td>
@@ -132,6 +139,15 @@ export function ApplicationsPage() {
                         >
                           <Eye className="w-3.5 h-3.5" />
                           View
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => printApplicationReceipt(app)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-medium text-slate-700 hover:bg-slate-100 transition-colors"
+                          title="Print Receipt"
+                        >
+                          <Printer className="w-3.5 h-3.5" />
+                          Print
                         </button>
                       </div>
                     </td>

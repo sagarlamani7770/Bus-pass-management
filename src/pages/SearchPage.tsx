@@ -10,10 +10,12 @@ import {
   Calendar,
   Loader2,
   Eye,
+  Printer,
 } from 'lucide-react';
 import { useApplications } from '../hooks/useApplications';
 import { useToast } from '../context/ToastContext';
-import { formatDate, formatDateTime, maskAadhaar } from '../lib/utils';
+import { formatDate, formatDateTime, formatSerialNumber, maskAadhaar } from '../lib/utils';
+import { printApplicationReceipt } from '../lib/printApplication';
 import { StatusBadge } from '../components/StatusBadge';
 import { ApplicationDetailModal } from '../components/ApplicationDetailModal';
 import type { Application } from '../types/database';
@@ -31,17 +33,20 @@ export function SearchPage() {
   const [selectedApp, setSelectedApp] = useState<Application | null>(null);
   const [deliveringId, setDeliveringId] = useState<string | null>(null);
   const [deliveredBanner, setDeliveredBanner] = useState<Application | null>(null);
+  const [deliveredToNames, setDeliveredToNames] = useState<Record<string, string>>({});
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return applications.slice(0, 12);
 
     return applications.filter((app) => {
+      const serialStr = app.serial_number != null ? String(app.serial_number) : '';
       return (
         app.student_name.toLowerCase().includes(q) ||
         app.phone_number.toLowerCase().includes(q) ||
         app.application_number.toLowerCase().includes(q) ||
-        app.aadhaar_last_four.toLowerCase().includes(q)
+        app.aadhaar_last_four.toLowerCase().includes(q) ||
+        serialStr.includes(q.replace(/^#/, ''))
       );
     });
   }, [applications, query]);
@@ -49,7 +54,10 @@ export function SearchPage() {
   const handleMarkDelivered = async (app: Application) => {
     setDeliveringId(app.id);
     try {
-      const updated = await updateApplicationStatus(app.id, 'DELIVERED');
+      const recipientName = (deliveredToNames[app.id] ?? app.delivered_to ?? app.student_name).trim();
+      const updated = await updateApplicationStatus(app.id, 'DELIVERED', {
+        delivered_to: recipientName || app.student_name,
+      });
       setDeliveredBanner(updated);
       if (selectedApp?.id === updated.id) {
         setSelectedApp(updated);
@@ -143,9 +151,16 @@ export function SearchPage() {
               <div>
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <span className="font-mono text-xs font-bold text-navy-800 bg-navy-50 px-2.5 py-1 rounded-md border border-navy-100">
-                      {app.application_number}
-                    </span>
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      {app.serial_number != null && (
+                        <span className="font-mono text-xs font-bold text-slate-700 bg-slate-100 px-2 py-1 rounded-md border border-slate-200">
+                          S.No {formatSerialNumber(app.serial_number)}
+                        </span>
+                      )}
+                      <span className="font-mono text-xs font-bold text-navy-800 bg-navy-50 px-2.5 py-1 rounded-md border border-navy-100">
+                        {app.application_number}
+                      </span>
+                    </div>
                     <h3 className="text-lg font-bold text-slate-900 mt-2">{app.student_name}</h3>
                   </div>
                   <StatusBadge status={app.status} />
@@ -174,12 +189,47 @@ export function SearchPage() {
                   </div>
                 </div>
 
+                {(app.received_by || app.delivered_to) && (
+                  <div className="mt-3 grid grid-cols-2 gap-2 text-xs text-slate-600 bg-slate-50 px-3 py-2 rounded-lg border border-slate-200/70">
+                    <div>
+                      <span className="text-slate-400">Received By:</span>{' '}
+                      <span className="font-medium text-slate-800">{app.received_by || '—'}</span>
+                    </div>
+                    <div>
+                      <span className="text-slate-400">Delivered To:</span>{' '}
+                      <span className="font-medium text-slate-800">{app.delivered_to || '—'}</span>
+                    </div>
+                  </div>
+                )}
+
                 {app.delivered_at && (
                   <p className="mt-3 text-xs text-emerald-700 font-medium bg-emerald-50 px-3 py-1.5 rounded-lg border border-emerald-200/70">
-                    Delivered on {formatDateTime(app.delivered_at)}
+                    Delivered{app.delivered_to ? ` to ${app.delivered_to}` : ''} on{' '}
+                    {formatDateTime(app.delivered_at)}
                   </p>
                 )}
               </div>
+
+              {app.status !== 'DELIVERED' && (
+                <div>
+                  <label
+                    htmlFor={`delivered-to-${app.id}`}
+                    className="block text-[11px] font-medium text-slate-500 mb-1"
+                  >
+                    Delivered To (Name)
+                  </label>
+                  <input
+                    id={`delivered-to-${app.id}`}
+                    type="text"
+                    value={deliveredToNames[app.id] ?? app.delivered_to ?? app.student_name}
+                    onChange={(e) =>
+                      setDeliveredToNames((prev) => ({ ...prev, [app.id]: e.target.value }))
+                    }
+                    placeholder="Name of person receiving pass"
+                    className="w-full px-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-navy-800"
+                  />
+                </div>
+              )}
 
               <div className="pt-3 border-t border-slate-100 flex items-center gap-2">
                 <button
@@ -189,6 +239,16 @@ export function SearchPage() {
                 >
                   <Eye className="w-3.5 h-3.5" />
                   Open &amp; Verify
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => printApplicationReceipt(app)}
+                  className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50 transition-colors"
+                  title="Print Receipt"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  Print
                 </button>
 
                 {app.status !== 'DELIVERED' && (

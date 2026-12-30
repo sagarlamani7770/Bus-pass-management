@@ -5,6 +5,7 @@ import {
   exportApplicationsToCSV,
   formatDate,
   formatDateTime,
+  formatSerialNumber,
   getTodayISO,
   maskAadhaar,
 } from '../lib/utils';
@@ -160,35 +161,45 @@ export function ReportsPage() {
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase">
               <tr>
-                <th className="py-3 px-4 font-semibold">App ID</th>
-                <th className="py-3 px-4 font-semibold">Student Name</th>
-                <th className="py-3 px-4 font-semibold">Aadhaar</th>
-                <th className="py-3 px-4 font-semibold">Mobile</th>
-                <th className="py-3 px-4 font-semibold">College</th>
-                <th className="py-3 px-4 font-semibold">Route</th>
-                <th className="py-3 px-4 font-semibold">Date</th>
-                <th className="py-3 px-4 font-semibold">Status</th>
-                <th className="py-3 px-4 font-semibold">Delivered At</th>
+                <th className="py-3 px-3 font-semibold">S.No</th>
+                <th className="py-3 px-3 font-semibold">App ID</th>
+                <th className="py-3 px-3 font-semibold">Student Name</th>
+                <th className="py-3 px-3 font-semibold">Aadhaar</th>
+                <th className="py-3 px-3 font-semibold">Mobile</th>
+                <th className="py-3 px-3 font-semibold">College</th>
+                <th className="py-3 px-3 font-semibold">Route</th>
+                <th className="py-3 px-3 font-semibold">Date</th>
+                <th className="py-3 px-3 font-semibold">Received By</th>
+                <th className="py-3 px-3 font-semibold">Delivered To</th>
+                <th className="py-3 px-3 font-semibold">Status</th>
+                <th className="py-3 px-3 font-semibold">Delivered At</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {applications.map((app) => (
+              {applications.map((app, index) => (
                 <tr key={app.id}>
-                  <td className="py-2.5 px-4 font-mono font-semibold text-navy-900">
+                  <td className="py-2.5 px-3 font-mono font-semibold text-slate-600">
+                    {app.serial_number != null
+                      ? formatSerialNumber(app.serial_number)
+                      : formatSerialNumber(applications.length - index)}
+                  </td>
+                  <td className="py-2.5 px-3 font-mono font-semibold text-navy-900">
                     {app.application_number}
                   </td>
-                  <td className="py-2.5 px-4 font-medium text-slate-900">{app.student_name}</td>
-                  <td className="py-2.5 px-4 font-mono text-slate-600">
+                  <td className="py-2.5 px-3 font-medium text-slate-900">{app.student_name}</td>
+                  <td className="py-2.5 px-3 font-mono text-slate-600">
                     {maskAadhaar(app.aadhaar_last_four)}
                   </td>
-                  <td className="py-2.5 px-4 font-mono text-slate-700">{app.phone_number}</td>
-                  <td className="py-2.5 px-4 text-slate-600">{app.college_name}</td>
-                  <td className="py-2.5 px-4 text-slate-600">{app.bus_route}</td>
-                  <td className="py-2.5 px-4 text-slate-600">{formatDate(app.application_date)}</td>
-                  <td className="py-2.5 px-4">
+                  <td className="py-2.5 px-3 font-mono text-slate-700">{app.phone_number}</td>
+                  <td className="py-2.5 px-3 text-slate-600">{app.college_name}</td>
+                  <td className="py-2.5 px-3 text-slate-600">{app.bus_route}</td>
+                  <td className="py-2.5 px-3 text-slate-600">{formatDate(app.application_date)}</td>
+                  <td className="py-2.5 px-3 text-slate-700">{app.received_by || '—'}</td>
+                  <td className="py-2.5 px-3 text-slate-700">{app.delivered_to || '—'}</td>
+                  <td className="py-2.5 px-3">
                     <StatusBadge status={app.status} />
                   </td>
-                  <td className="py-2.5 px-4 text-slate-600">
+                  <td className="py-2.5 px-3 text-slate-600">
                     {app.delivered_at ? formatDateTime(app.delivered_at) : '—'}
                   </td>
                 </tr>

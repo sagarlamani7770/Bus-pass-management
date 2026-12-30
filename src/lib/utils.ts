@@ -21,6 +21,11 @@ export function maskAadhaar(lastFour: string): string {
   return `XXXX-XXXX-${lastFour}`;
 }
 
+export function formatSerialNumber(serial: number | null | undefined): string {
+  if (serial == null || Number.isNaN(serial)) return '—';
+  return `#${String(serial).padStart(3, '0')}`;
+}
+
 export function formatDate(dateStr: string | null | undefined): string {
   if (!dateStr) return '—';
   const d = new Date(dateStr);
@@ -73,6 +78,7 @@ export const STATUS_META: Record<
 
 export function exportApplicationsToCSV(rows: Application[], filenamePrefix = 'bus-pass-report') {
   const headers = [
+    'Serial No.',
     'Application ID',
     'Student Name',
     'Aadhaar (Masked)',
@@ -81,6 +87,8 @@ export function exportApplicationsToCSV(rows: Application[], filenamePrefix = 'b
     'Bus Route',
     'Application Date',
     'Status',
+    'Received By',
+    'Delivered To',
     'Remarks',
     'Delivered At',
     'Created At',
@@ -95,6 +103,7 @@ export function exportApplicationsToCSV(rows: Application[], filenamePrefix = 'b
     headers.map(escapeCell).join(','),
     ...rows.map((app) =>
       [
+        app.serial_number != null ? String(app.serial_number) : '',
         app.application_number,
         app.student_name,
         maskAadhaar(app.aadhaar_last_four),
@@ -103,6 +112,8 @@ export function exportApplicationsToCSV(rows: Application[], filenamePrefix = 'b
         app.bus_route,
         app.application_date,
         app.status,
+        app.received_by ?? '',
+        app.delivered_to ?? '',
         app.remarks ?? '',
         app.delivered_at ? formatDateTime(app.delivered_at) : '',
         formatDateTime(app.created_at),

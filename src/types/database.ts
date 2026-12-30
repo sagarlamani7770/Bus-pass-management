@@ -21,6 +21,7 @@ export interface Profile {
 
 export interface Application {
   id: string;
+  serial_number?: number | null;
   application_number: string;
   student_name: string;
   aadhaar_last_four: string;
@@ -29,6 +30,8 @@ export interface Application {
   bus_route: string;
   application_date: string;
   remarks: string | null;
+  received_by: string | null;
+  delivered_to: string | null;
   status: ApplicationStatus;
   created_by: string;
   delivered_by: string | null;
